@@ -432,7 +432,7 @@
   <div id="view-app" class="hidden">
     <header class="topbar">
       <div class="topbar-inner">
-        <div class="brand">Personal<span>Hub</span> <span id="hdr-user" class="user-chip"></span></div>
+        <div class="brand">Personal<span>Hub</span> <span id="hdr-user" class="user-chip" style="cursor:pointer;" title="Change My Login Password"></span></div>
         <nav class="nav-tabs">
           <button class="nav-tab" data-tab="check">Warranty Check</button>
           <button class="nav-tab active" data-tab="repairs">Repairs</button>
@@ -441,6 +441,7 @@
         </nav>
         <div class="topbar-actions">
           <button class="btn btn-secondary btn-sm hidden" id="btn-team">Team</button>
+          <button class="icon-btn" id="btn-my-pass" title="Change My Login Password" aria-label="Change My Login Password"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></button>
           <button class="btn btn-secondary btn-sm" id="btn-refresh">Sync</button>
           <button class="btn btn-secondary btn-sm" id="btn-settings">URL</button>
           <button class="btn btn-danger btn-sm" id="btn-logout">Exit</button>
@@ -593,6 +594,7 @@
           <form id="form-vault-init">
             <div class="field"><label for="v-init-p1">Master Password (min 8 chars)</label><div class="pwd-wrap"><input type="password" id="v-init-p1" required minlength="8"><button type="button" class="pwd-eye-btn" data-toggle-input="v-init-p1" title="Show/Hide Password"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
             <div class="field"><label for="v-init-p2">Confirm Master Password</label><div class="pwd-wrap"><input type="password" id="v-init-p2" required minlength="8"><button type="button" class="pwd-eye-btn" data-toggle-input="v-init-p2" title="Show/Hide Password"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+            <div class="field"><label for="v-init-hint">Password Hint (Optional)</label><input type="text" id="v-init-hint" maxlength="140" placeholder="e.g. First bike + college hostel (stored unencrypted)"></div>
             <button type="submit" class="btn btn-primary btn-block" id="btn-v-init">Create Vault Key</button>
           </form>
         </div>
@@ -605,6 +607,10 @@
             <div class="field"><label for="v-unlock-pass">Master Password</label><div class="pwd-wrap"><input type="password" id="v-unlock-pass" required><button type="button" class="pwd-eye-btn" data-toggle-input="v-unlock-pass" title="Show/Hide Password"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
             <button type="submit" class="btn btn-primary btn-block" id="btn-v-unlock">Unlock Vault</button>
           </form>
+          <div id="vault-hint-wrap" class="hidden" style="margin-top:0.85rem;text-align:center;">
+            <button type="button" class="btn-link" id="btn-toggle-hint">Show Password Hint</button>
+            <div id="vault-hint-box" class="msg-box msg-info hidden" style="margin-top:0.5rem;margin-bottom:0;text-align:left;"></div>
+          </div>
         </div>
 
         <div id="vault-open" class="hidden">
@@ -615,6 +621,7 @@
                 <select id="v-filter-cat"><option value="">All Categories</option></select>
               </div>
               <div class="toolbar-group">
+                <button class="icon-btn" id="btn-v-security" title="Vault Password &amp; Hint" aria-label="Vault Password &amp; Hint"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></button>
                 <button class="btn btn-secondary" id="btn-v-lock" title="Lock Vault"><svg class="svg-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Lock</span></button>
                 <button class="btn btn-primary" id="btn-add-pwd">+ Add Password</button>
               </div>
@@ -673,6 +680,7 @@
     vaultLoaded: false,
     vaultSalt: '',
     vaultCheck: '',
+    vaultHint: '',
     vaultKey: null,
     rawVaultEntries: [],
     decryptedVault: [],
@@ -881,7 +889,7 @@
   }
 
   function doLocalLogout() {
-    state.token = ''; state.user = null; state.vaultKey = null; state.vaultLoaded = false;
+    state.token = ''; state.user = null; state.vaultKey = null; state.vaultLoaded = false; state.vaultHint = '';
     state.decryptedVault = []; state.revealedPwdIds.clear();
     sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(USER_KEY); sessionStorage.removeItem(FIN_CACHE_KEY);
     showView(state.backendUrl ? 'landing' : 'setup');
@@ -1860,6 +1868,7 @@
       state.vaultLoaded = true;
       state.vaultSalt = data.config.vaultSalt || '';
       state.vaultCheck = data.config.vaultCheck || '';
+      state.vaultHint = data.config.vaultHint || '';
       state.rawVaultEntries = data.passwords || [];
       renderVaultState();
       if (state.vaultKey) await decryptAllVaultEntries();
@@ -1871,6 +1880,11 @@
     $('vault-init').classList.toggle('hidden', hasVault);
     $('vault-lock').classList.toggle('hidden', !hasVault || Boolean(state.vaultKey));
     $('vault-open').classList.toggle('hidden', !hasVault || !state.vaultKey);
+    const hasHint = Boolean(state.vaultHint);
+    $('vault-hint-wrap').classList.toggle('hidden', !hasHint);
+    $('vault-hint-box').classList.add('hidden');
+    $('vault-hint-box').textContent = '';
+    $('btn-toggle-hint').textContent = 'Show Password Hint';
     if (hasVault && state.vaultKey) renderVaultList();
   }
 
@@ -2104,6 +2118,21 @@
   };
 
   $('btn-team').onclick = openTeamModal;
+  $('btn-my-pass').onclick = openMyPasswordModal;
+  $('hdr-user').onclick = openMyPasswordModal;
+  $('btn-v-security').onclick = openVaultSecurityModal;
+  $('btn-toggle-hint').onclick = () => {
+    const box = $('vault-hint-box');
+    const showing = !box.classList.contains('hidden');
+    if (showing) {
+      box.classList.add('hidden');
+      $('btn-toggle-hint').textContent = 'Show Password Hint';
+    } else {
+      box.textContent = 'Hint: ' + state.vaultHint;
+      box.classList.remove('hidden');
+      $('btn-toggle-hint').textContent = 'Hide Password Hint';
+    }
+  };
   $('btn-logout').onclick = async () => { try { await api('logout'); } catch {} doLocalLogout(); };
   $('btn-refresh').onclick = async () => {
     const btn = $('btn-refresh');
@@ -2232,17 +2261,161 @@
   });
 
   // Vault events
+  function openMyPasswordModal() {
+    openModal(`
+      <h2>Change My Login Password</h2>
+      <p style="font-size:0.83rem;color:var(--muted);margin:-0.5rem 0 0.9rem;">Updating sign-in password for <strong>@${esc(state.user?.username)}</strong>. Your Vault Master Password is not affected.</p>
+      <div id="mpw-err" class="msg-box msg-err hidden"></div>
+      <form id="m-form-mypw">
+        <div class="field"><label>Current Password</label><div class="pwd-wrap"><input type="password" id="mpw-curr" autocomplete="current-password" required><button type="button" class="pwd-eye-btn" data-toggle-input="mpw-curr" title="Show/Hide Password">${ICO.eye}</button></div></div>
+        <div class="field"><label>New Password (min 6 chars)</label><div class="pwd-wrap"><input type="password" id="mpw-n1" autocomplete="new-password" minlength="6" required><button type="button" class="pwd-eye-btn" data-toggle-input="mpw-n1" title="Show/Hide Password">${ICO.eye}</button></div></div>
+        <div class="field"><label>Confirm New Password</label><div class="pwd-wrap"><input type="password" id="mpw-n2" autocomplete="new-password" minlength="6" required><button type="button" class="pwd-eye-btn" data-toggle-input="mpw-n2" title="Show/Hide Password">${ICO.eye}</button></div></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="m-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="m-save">Update Password</button>
+        </div>
+      </form>
+    `);
+    $('m-cancel').onclick = closeModal;
+    $('m-form-mypw').onsubmit = async (e) => {
+      e.preventDefault();
+      const curr = $('mpw-curr').value, n1 = $('mpw-n1').value, n2 = $('mpw-n2').value;
+      if (n1 !== n2) { showMsg($('mpw-err'), 'New passwords do not match.'); return; }
+      $('m-save').disabled = true;
+      showMsg($('mpw-err'), '');
+      try {
+        await api('changeMyPassword', { currentPassword: curr, newPassword: n1 });
+        closeModal();
+        toast('Login password updated!');
+      } catch (err) { showMsg($('mpw-err'), err.message); $('m-save').disabled = false; }
+    };
+  }
+
+  function openVaultSecurityModal() {
+    openModal(`
+      <h2>Vault Password &amp; Hint</h2>
+      <div id="vsec-err" class="msg-box msg-err hidden"></div>
+
+      <form id="m-form-vhint" style="padding-bottom:1rem;margin-bottom:1rem;border-bottom:1px solid var(--border);">
+        <div class="field" style="margin-bottom:0.6rem;">
+          <label>Master Password Hint (Optional)</label>
+          <input type="text" id="mv-sec-hint" maxlength="140" value="${esc(state.vaultHint)}" placeholder="e.g. First bike + college hostel (leave blank to remove)">
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+          <span style="font-size:0.75rem;color:var(--muted);">Stored unencrypted so it can be shown before unlock.</span>
+          <button type="submit" class="btn btn-secondary btn-sm" id="btn-save-vhint">Save Hint</button>
+        </div>
+      </form>
+
+      <form id="m-form-vpass">
+        <strong style="display:block;font-size:0.9rem;color:var(--primary);margin-bottom:0.3rem;">Change Vault Master Password</strong>
+        <p style="font-size:0.8rem;color:var(--muted);margin:0 0 0.85rem;">Re-encrypts all your vault entries in this browser with a fresh salt and saves them atomically.</p>
+        <div class="field"><label>Current Master Password</label><div class="pwd-wrap"><input type="password" id="mv-curr" required><button type="button" class="pwd-eye-btn" data-toggle-input="mv-curr" title="Show/Hide Password">${ICO.eye}</button></div></div>
+        <div class="field"><label>New Master Password (min 8 chars)</label><div class="pwd-wrap"><input type="password" id="mv-n1" minlength="8" required><button type="button" class="pwd-eye-btn" data-toggle-input="mv-n1" title="Show/Hide Password">${ICO.eye}</button></div></div>
+        <div class="field"><label>Confirm New Master Password</label><div class="pwd-wrap"><input type="password" id="mv-n2" minlength="8" required><button type="button" class="pwd-eye-btn" data-toggle-input="mv-n2" title="Show/Hide Password">${ICO.eye}</button></div></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="m-cancel">Close</button>
+          <button type="submit" class="btn btn-primary" id="m-save-vpwd">Re-Encrypt &amp; Change</button>
+        </div>
+      </form>
+    `);
+    $('m-cancel').onclick = closeModal;
+
+    $('m-form-vhint').onsubmit = async (e) => {
+      e.preventDefault();
+      $('btn-save-vhint').disabled = true;
+      showMsg($('vsec-err'), '');
+      try {
+        const res = await api('updateVaultHint', { vaultHint: $('mv-sec-hint').value.trim() });
+        state.vaultHint = res.vaultHint || '';
+        toast(state.vaultHint ? 'Password hint saved.' : 'Password hint cleared.');
+      } catch (err) { showMsg($('vsec-err'), err.message); }
+      finally { $('btn-save-vhint').disabled = false; }
+    };
+
+    $('m-form-vpass').onsubmit = async (e) => {
+      e.preventDefault();
+      const curr = $('mv-curr').value, n1 = $('mv-n1').value, n2 = $('mv-n2').value;
+      if (n1 !== n2) { showMsg($('vsec-err'), 'New Master Passwords do not match.'); return; }
+      if (n1 === curr) { showMsg($('vsec-err'), 'New Master Password must be different.'); return; }
+      $('m-save-vpwd').disabled = true;
+      $('m-save-vpwd').textContent = 'Re-encrypting...';
+      showMsg($('vsec-err'), '');
+      try {
+        // 1. Verify current Master Password locally
+        const oldKey = await deriveKey(curr, state.vaultSalt);
+        try {
+          if (await decField(state.vaultCheck, oldKey) !== VAULT_SENTINEL) throw new Error('bad');
+        } catch { throw new Error('Current Master Password is incorrect.'); }
+
+        // 2. Fetch freshest rows so nothing from another device is missed
+        const fresh = await api('getVaultData');
+        const freshList = fresh.passwords || [];
+        const plains = [];
+        for (const item of freshList) {
+          try {
+            plains.push({
+              ...item,
+              username: await decField(item.usernameEnc, oldKey),
+              password: await decField(item.passwordEnc, oldKey),
+              notes: await decField(item.notesEnc, oldKey)
+            });
+          } catch {
+            throw new Error(`Could not decrypt "${item.service}". Aborted safely without changing anything.`);
+          }
+        }
+
+        // 3. Derive brand-new salt & key and re-encrypt every owned entry
+        const newSalt = makeSalt();
+        const newKey = await deriveKey(n1, newSalt);
+        const newCheck = await encField(VAULT_SENTINEL, newKey);
+        const reEncrypted = [];
+        const newRaw = [];
+        const newDec = [];
+        for (const p of plains) {
+          const usernameEnc = await encField(p.username, newKey);
+          const passwordEnc = await encField(p.password, newKey);
+          const notesEnc = await encField(p.notes, newKey);
+          reEncrypted.push({ entryId: p.entryId, usernameEnc, passwordEnc, notesEnc });
+          newRaw.push({ ...p, usernameEnc, passwordEnc, notesEnc });
+          newDec.push({ ...p, usernameEnc, passwordEnc, notesEnc, decryptError: false });
+        }
+
+        // 4. Atomic backend commit
+        const hint = $('mv-sec-hint').value.trim();
+        const res = await api('changeVaultPassword', {
+          vaultSalt: newSalt, vaultCheck: newCheck, vaultHint: hint, entries: reEncrypted
+        });
+
+        state.vaultSalt = newSalt;
+        state.vaultCheck = newCheck;
+        state.vaultKey = newKey;
+        state.vaultHint = res.vaultHint || '';
+        state.rawVaultEntries = newRaw.map(x => ({ ...x, lastUpdated: res.updatedAt || x.lastUpdated }));
+        state.decryptedVault = newDec.map(x => ({ ...x, lastUpdated: res.updatedAt || x.lastUpdated }));
+        closeModal();
+        renderVaultList();
+        toast(`Vault password changed (${res.updatedCount} entries re-encrypted).`);
+      } catch (err) {
+        showMsg($('vsec-err'), err.message);
+        $('m-save-vpwd').disabled = false;
+        $('m-save-vpwd').textContent = 'Re-Encrypt & Change';
+      }
+    };
+  }
+
   $('form-vault-init').onsubmit = async (e) => {
     e.preventDefault();
     const p1 = $('v-init-p1').value, p2 = $('v-init-p2').value;
+    const hint = $('v-init-hint').value.trim();
     if (p1 !== p2) { showMsg($('vault-init-err'), 'Passwords do not match.'); return; }
     $('btn-v-init').disabled = true;
     showMsg($('vault-init-err'), '');
     try {
       const salt = makeSalt(), key = await deriveKey(p1, salt), check = await encField(VAULT_SENTINEL, key);
-      await api('initVault', { vaultSalt: salt, vaultCheck: check });
-      state.vaultSalt = salt; state.vaultCheck = check; state.vaultKey = key;
-      $('v-init-p1').value = ''; $('v-init-p2').value = '';
+      await api('initVault', { vaultSalt: salt, vaultCheck: check, vaultHint: hint });
+      state.vaultSalt = salt; state.vaultCheck = check; state.vaultKey = key; state.vaultHint = hint;
+      $('v-init-p1').value = ''; $('v-init-p2').value = ''; $('v-init-hint').value = '';
       toast('Private vault ready!');
       await decryptAllVaultEntries();
     } catch (err) { showMsg($('vault-init-err'), err.message); }
